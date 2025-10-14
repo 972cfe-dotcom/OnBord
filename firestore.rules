@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Rules for organizations (companies)
+    match /organizations/{orgId} {
+      // Only authenticated admin users can read/write organization data
+      allow read, write: if request.auth != null && 
+        request.auth.token.admin == true &&
+        request.auth.token.organizationId == orgId;
+    }
+    
+    // Rules for employees
+    match /organizations/{orgId}/employees/{employeeId} {
+      // Admin users can manage employees in their organization
+      allow read, write: if request.auth != null && 
+        request.auth.token.admin == true &&
+        request.auth.token.organizationId == orgId;
+      
+      // Employees can read their own data
+      allow read: if request.auth != null && 
+        request.auth.uid == employeeId;
+    }
+    
+    // Rules for admin users
+    match /admins/{adminId} {
+      // Only the admin themselves can access their data
+      allow read, write: if request.auth != null && 
+        request.auth.uid == adminId;
+    }
+  }
+}
